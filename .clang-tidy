@@ -1,0 +1,118 @@
+---
+Checks: >
+  -*,
+  clang-analyzer-*,
+  bugprone-*,
+  performance-*,
+  modernize-loop-convert,
+  modernize-redundant-void-arg,
+  modernize-use-auto,
+  modernize-use-default-member-init,
+  modernize-use-equals-default,
+  modernize-use-equals-delete,
+  modernize-use-nullptr,
+  modernize-use-override,
+  cppcoreguidelines-pro-type-cstyle-cast,
+  readability-container-size-empty,
+  readability-function-size,
+  readability-identifier-naming,
+  readability-make-member-function-const,
+  readability-redundant-access-specifiers,
+  readability-redundant-control-flow,
+  readability-redundant-declaration,
+  readability-redundant-function-ptr-dereference,
+  readability-redundant-member-init,
+  readability-redundant-preprocessor,
+  readability-redundant-smartptr-get,
+  readability-redundant-string-cstr,
+  readability-redundant-string-init,
+  readability-simplify-boolean-expr,
+  readability-static-accessed-through-instance,
+  misc-const-correctness,
+  misc-unused-parameters,
+  misc-unused-using-decls
+
+WarningsAsErrors: ''
+
+# Analyze project headers, but not compiler/system headers.
+HeaderFilterRegex: '.*'
+SystemHeaders: false
+
+# When clang-tidy applies fixes, use the project's .clang-format.
+FormatStyle: file
+
+CheckOptions:
+  # -------------------------------------------------------------------------
+  # Naming
+  # Adept StyleGuide:
+  # - variables and functions start with lowercase;
+  # - types start with uppercase;
+  # - function names use camelCase;
+  # - abbreviations inside type names use PascalCase.
+  # -------------------------------------------------------------------------
+
+  readability-identifier-naming.ClassCase: CamelCase
+  readability-identifier-naming.StructCase: CamelCase
+  readability-identifier-naming.EnumCase: CamelCase
+  readability-identifier-naming.TypedefCase: CamelCase
+  readability-identifier-naming.TypeAliasCase: CamelCase
+
+  readability-identifier-naming.FunctionCase: camelBack
+  readability-identifier-naming.MethodCase: camelBack
+
+  readability-identifier-naming.VariableCase: camelBack
+  readability-identifier-naming.ParameterCase: camelBack
+
+  readability-identifier-naming.MemberCase: camelBack
+  readability-identifier-naming.PrivateMemberCase: camelBack
+  readability-identifier-naming.ProtectedMemberCase: camelBack
+  readability-identifier-naming.PublicMemberCase: camelBack
+
+  readability-identifier-naming.ConstantCase: camelBack
+  readability-identifier-naming.ConstexprVariableCase: camelBack
+
+  # Qt signals/slots:
+  # clang-tidy cannot reliably distinguish a Qt signal/slot from an ordinary
+  # member function for naming purposes. Prefixes signal... / slot... therefore
+  # remain a manual review rule.
+
+  # -------------------------------------------------------------------------
+  # Function complexity
+  # Adept explicitly asks to avoid large functions and use no more than
+  # five function parameters.
+  # -------------------------------------------------------------------------
+
+  readability-function-size.LineThreshold: '80'
+  readability-function-size.StatementThreshold: '50'
+  readability-function-size.BranchThreshold: '15'
+  readability-function-size.ParameterThreshold: '5'
+  readability-function-size.NestingThreshold: '4'
+  readability-function-size.VariableThreshold: '15'
+  readability-function-size.IgnoreMacros: 'true'
+
+  # -------------------------------------------------------------------------
+  # const correctness
+  # -------------------------------------------------------------------------
+
+  misc-const-correctness.AnalyzeValues: 'true'
+  misc-const-correctness.AnalyzeReferences: 'true'
+  misc-const-correctness.AnalyzePointers: 'true'
+  misc-const-correctness.AnalyzeParameters: 'true'
+  misc-const-correctness.WarnPointersAsPointers: 'true'
+  misc-const-correctness.WarnPointersAsValues: 'false'
+
+  # -------------------------------------------------------------------------
+  # auto
+  # The StyleGuide requests auto where reasonable. This keeps the check
+  # conservative instead of replacing simple explicit built-in types.
+  # -------------------------------------------------------------------------
+
+  modernize-use-auto.MinTypeNameLength: '5'
+  modernize-use-auto.RemoveStars: 'false'
+
+  # -------------------------------------------------------------------------
+  # ranged-for
+  # -------------------------------------------------------------------------
+
+  modernize-loop-convert.MinConfidence: reasonable
+...
