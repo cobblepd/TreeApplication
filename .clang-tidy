@@ -34,8 +34,9 @@ Checks: >
 
 WarningsAsErrors: ''
 
-# Analyze project headers, but not compiler/system headers.
-HeaderFilterRegex: '.*'
+# Analyze project headers, but not compiler/system or generated build headers.
+HeaderFilterRegex: '.*[\\/](src|tests)[\\/].*'
+ExcludeHeaderFilterRegex: '.*[\\/]build[\\/].*'
 SystemHeaders: false
 
 # When clang-tidy applies fixes, use the project's .clang-format.
