@@ -3,6 +3,9 @@
 
 #include <QMainWindow>
 
+class QLabel;
+class TreeModel;
+
 QT_BEGIN_NAMESPACE
 namespace Ui
 {
@@ -19,6 +22,17 @@ public:
     ~MainWindow() override;
 
 private:
+    void slotAddLeaf();
+    void slotRemoveItem();
+    void slotEditLeaf();
+    void slotAddNode();
+    void slotSaveTree();
+    void slotLoadTree();
+
+    void updateStatusBar();
+
     Ui::MainWindow *ui;
+    TreeModel *mTreeModel = nullptr;
+    QLabel *mStatisticsLabel = nullptr;
 };
 #endif // MAINWINDOW_H

@@ -34,8 +34,8 @@ public:
     bool removeChild(std::size_t index);
     bool isNode() const;
     bool isLeaf() const;
-
-    bool addChild(std::unique_ptr<TreeItem> &child);
+    int getRow() const;
+    bool addChild(std::unique_ptr<TreeItem> &&child);
 
 private:
     TreeItem(QString name, TreeItemType type, std::optional<double> value = std::nullopt);

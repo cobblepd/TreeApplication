@@ -19,6 +19,8 @@ qt_standard_project_setup()
 add_library(TreeModel STATIC
     src/model/tree_item.cpp
     src/model/tree_item.h
+    src/tree_model.cpp
+    src/tree_model.h
 )
 
 target_include_directories(TreeModel

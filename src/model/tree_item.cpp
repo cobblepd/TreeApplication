@@ -64,7 +64,7 @@ bool TreeItem::isLeaf() const
     return mType == TreeItemType::leaf;
 }
 
-bool TreeItem::addChild(std::unique_ptr<TreeItem> &child)
+bool TreeItem::addChild(std::unique_ptr<TreeItem> &&child)
 {
     if (!isNode() || !child)
     {
@@ -100,4 +100,22 @@ bool TreeItem::removeChild(std::size_t index)
     mChildren.erase(mChildren.begin() + static_cast<std::ptrdiff_t>(index));
 
     return true;
+}
+
+int TreeItem::getRow() const
+{
+    if (!mParent)
+    {
+        return 0;
+    }
+
+    for (std::size_t index = 0; index < mParent->getChildCount(); ++index)
+    {
+        if (mParent->getChild(index) == this)
+        {
+            return static_cast<int>(index);
+        }
+    }
+
+    return -1;
 }

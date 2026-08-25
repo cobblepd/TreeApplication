@@ -21,6 +21,8 @@ private slots:
     void childCanBeRemoved();
 };
 
+// QTest assertion macros expand into branches that clang-tidy counts as function complexity.
+// NOLINTNEXTLINE(readability-function-size)
 void TreeItemTest::nodeHasExpectedInitialState()
 {
     // Arrange
@@ -36,6 +38,7 @@ void TreeItemTest::nodeHasExpectedInitialState()
     QCOMPARE(node->getChildCount(), std::size_t{0});
 }
 
+// NOLINTNEXTLINE(readability-function-size)
 void TreeItemTest::leafHasExpectedInitialState()
 {
     // Arrange
@@ -85,7 +88,7 @@ void TreeItemTest::nodeTakesOwnershipOfChild()
     const TreeItem *const childAddress = child.get();
 
     // Act
-    const bool childWasAdded = parent->addChild(child);
+    const bool childWasAdded = parent->addChild(std::move(child));
 
     // Assert
     QVERIFY(childWasAdded);
@@ -103,12 +106,12 @@ void TreeItemTest::leafRejectsChildren()
     const TreeItem *const childAddress = child.get();
 
     // Act
-    const bool childWasAdded = leaf->addChild(child);
+    const bool childWasAdded = leaf->addChild(std::move(child));
 
     // Assert
     QVERIFY(!childWasAdded);
     QVERIFY(child.get() == childAddress);
-    QVERIFY(child->getParent() == nullptr);
+    QVERIFY(childAddress->getParent() == nullptr);
     QCOMPARE(leaf->getChildCount(), std::size_t{0});
 }
 
@@ -119,7 +122,7 @@ void TreeItemTest::nullChildCannotBeAdded()
     std::unique_ptr<TreeItem> child;
 
     // Act and assert
-    QVERIFY(!parent->addChild(child));
+    QVERIFY(!parent->addChild(std::move(child)));
     QCOMPARE(parent->getChildCount(), std::size_t{0});
 }
 
@@ -133,8 +136,8 @@ void TreeItemTest::childLookupChecksIndex()
     const TreeItem *const secondAddress = secondChild.get();
 
     // Act
-    QVERIFY(parent->addChild(firstChild));
-    QVERIFY(parent->addChild(secondChild));
+    QVERIFY(parent->addChild(std::move(firstChild)));
+    QVERIFY(parent->addChild(std::move(secondChild)));
 
     // Assert
     QVERIFY(parent->getChild(0) == firstAddress);
@@ -142,6 +145,7 @@ void TreeItemTest::childLookupChecksIndex()
     QVERIFY(parent->getChild(2) == nullptr);
 }
 
+// NOLINTNEXTLINE(readability-function-size)
 void TreeItemTest::childCanBeRemoved()
 {
     // Arrange
@@ -149,8 +153,8 @@ void TreeItemTest::childCanBeRemoved()
     auto firstChild = TreeItem::createLeaf(QStringLiteral("First"), 1.0);
     auto secondChild = TreeItem::createLeaf(QStringLiteral("Second"), 2.0);
     const TreeItem *const secondAddress = secondChild.get();
-    QVERIFY(parent->addChild(firstChild));
-    QVERIFY(parent->addChild(secondChild));
+    QVERIFY(parent->addChild(std::move(firstChild)));
+    QVERIFY(parent->addChild(std::move(secondChild)));
 
     // Act and assert
     QVERIFY(parent->removeChild(0));
@@ -163,4 +167,4 @@ void TreeItemTest::childCanBeRemoved()
 
 QTEST_APPLESS_MAIN(TreeItemTest)
 
-#include "tst_tree_item.moc"
+#include "tree_item_tests.moc"

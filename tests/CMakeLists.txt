@@ -18,3 +18,24 @@ add_test(
 set_tests_properties(TreeItemTests PROPERTIES
     LABELS unit
 )
+
+qt_add_executable(TreeModelTests
+    tree_model_tests.cpp
+)
+
+target_link_libraries(TreeModelTests
+    PRIVATE
+        TreeModel
+        Qt6::Test
+)
+
+enable_project_warnings(TreeModelTests)
+
+add_test(
+    NAME TreeModelTests
+    COMMAND TreeModelTests
+)
+
+set_tests_properties(TreeModelTests PROPERTIES
+    LABELS unit
+)
