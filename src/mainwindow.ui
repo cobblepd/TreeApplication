@@ -68,7 +68,17 @@
     <addaction name="actionLoadTree"/>
     <addaction name="actionSaveTree"/>
    </widget>
+   <widget class="QMenu" name="menuDatabase">
+    <property name="title">
+     <string>База данных</string>
+    </property>
+    <addaction name="actionConfigureDatabase"/>
+    <addaction name="separator"/>
+    <addaction name="actionLoadTreeFromDatabase"/>
+    <addaction name="actionSaveTreeToDatabase"/>
+   </widget>
    <addaction name="menuFile"/>
+   <addaction name="menuDatabase"/>
   </widget>
   <widget class="QStatusBar" name="statusbar"/>
   <action name="actionLoadTree">
@@ -85,6 +95,21 @@
    </property>
    <property name="shortcut">
     <string>Ctrl+S</string>
+   </property>
+  </action>
+  <action name="actionConfigureDatabase">
+   <property name="text">
+    <string>Настроить подключение...</string>
+   </property>
+  </action>
+  <action name="actionLoadTreeFromDatabase">
+   <property name="text">
+    <string>Загрузить дерево из БД</string>
+   </property>
+  </action>
+  <action name="actionSaveTreeToDatabase">
+   <property name="text">
+    <string>Сохранить дерево в БД</string>
    </property>
   </action>
  </widget>

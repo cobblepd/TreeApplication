@@ -1,5 +1,9 @@
 #include "mainwindow.h"
-#include "tree_model.h"
+#include "database/database_manager.h"
+#include "database/database_settings_dialog.h"
+#include "database/tree_repository.h"
+#include "model/tree_model.h"
+#include "serialization/tree_serializer.h"
 #include "ui_mainwindow.h"
 
 #include <QAction>
@@ -16,15 +20,14 @@
 #include <optional>
 #include <utility>
 
-namespace
-{
-QString displayValue(const std::optional<double> &value)
+QString MainWindow::displayValue(const std::optional<double> &value)
 {
     return value ? QLocale().toString(*value, 'g', 10) : QStringLiteral("—");
 }
-} // namespace
 
-MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWindow)
+MainWindow::MainWindow(QWidget *parent)
+    : QMainWindow(parent), ui(new Ui::MainWindow),
+      mDatabaseManager(std::make_unique<DatabaseManager>())
 {
     ui->setupUi(this);
 
@@ -57,6 +60,16 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
 
     connect(ui->actionSaveTree, &QAction::triggered, this, &MainWindow::slotSaveTree);
     connect(ui->actionLoadTree, &QAction::triggered, this, &MainWindow::slotLoadTree);
+    connect(
+        ui->actionConfigureDatabase, &QAction::triggered, this, &MainWindow::slotConfigureDatabase);
+    connect(ui->actionSaveTreeToDatabase,
+            &QAction::triggered,
+            this,
+            &MainWindow::slotSaveTreeToDatabase);
+    connect(ui->actionLoadTreeFromDatabase,
+            &QAction::triggered,
+            this,
+            &MainWindow::slotLoadTreeFromDatabase);
 
     connect(mTreeModel, &QAbstractItemModel::rowsInserted, this, &MainWindow::updateStatusBar);
     connect(mTreeModel, &QAbstractItemModel::rowsRemoved, this, &MainWindow::updateStatusBar);
@@ -215,8 +228,15 @@ void MainWindow::slotSaveTree()
         fileName += QStringLiteral(".json");
     }
 
+    const TreeItem *root = mTreeModel->getRootItem();
+    if (!root)
+    {
+        QMessageBox::critical(this, tr("Ошибка сохранения"), tr("В модели отсутствует дерево."));
+        return;
+    }
+
     QString errorMessage;
-    if (!mTreeModel->saveToFile(fileName, &errorMessage))
+    if (!TreeSerializer::saveToFile(*root, fileName, &errorMessage))
     {
         QMessageBox::critical(this, tr("Ошибка сохранения"), errorMessage);
         return;
@@ -234,12 +254,14 @@ void MainWindow::slotLoadTree()
     }
 
     QString errorMessage;
-    if (!mTreeModel->loadFromFile(fileName, &errorMessage))
+    auto root = TreeSerializer::loadFromFile(fileName, &errorMessage);
+    if (!root)
     {
         QMessageBox::critical(this, tr("Ошибка загрузки"), errorMessage);
         return;
     }
 
+    mTreeModel->replaceRoot(std::move(root));
     ui->treeView->expandAll();
     ui->treeView->resizeColumnToContents(0);
     ui->statusbar->showMessage(tr("Дерево загружено из файла."), 3000);
@@ -253,4 +275,86 @@ void MainWindow::updateStatusBar()
                                   .arg(static_cast<qulonglong>(statistics.leafCount))
                                   .arg(displayValue(statistics.maximumValue))
                                   .arg(displayValue(statistics.minimumValue)));
+}
+
+void MainWindow::slotConfigureDatabase()
+{
+    configureDatabase();
+}
+
+void MainWindow::slotSaveTreeToDatabase()
+{
+    if (!ensureDatabaseConnection())
+    {
+        return;
+    }
+
+    const TreeItem *root = mTreeModel->getRootItem();
+    if (!root)
+    {
+        QMessageBox::critical(this, tr("Ошибка сохранения"), tr("В модели отсутствует дерево."));
+        return;
+    }
+
+    TreeRepository repository(mDatabaseManager->getDatabase());
+    QString errorMessage;
+    if (!repository.saveTree(*root, &errorMessage))
+    {
+        QMessageBox::critical(this, tr("Ошибка сохранения в БД"), errorMessage);
+        return;
+    }
+    ui->statusbar->showMessage(tr("Дерево сохранено в базе данных."), 3000);
+}
+
+void MainWindow::slotLoadTreeFromDatabase()
+{
+    if (!ensureDatabaseConnection())
+    {
+        return;
+    }
+
+    TreeRepository repository(mDatabaseManager->getDatabase());
+    QString errorMessage;
+    auto root = repository.loadTree(&errorMessage);
+    if (!root)
+    {
+        QMessageBox::critical(this, tr("Ошибка загрузки из БД"), errorMessage);
+        return;
+    }
+
+    mTreeModel->replaceRoot(std::move(root));
+    ui->treeView->expandAll();
+    ui->treeView->resizeColumnToContents(0);
+    ui->statusbar->showMessage(tr("Дерево загружено из базы данных."), 3000);
+}
+
+bool MainWindow::configureDatabase()
+{
+    DatabaseSettingsDialog dialog(mDatabaseManager->getSettings(), this);
+    if (dialog.exec() != QDialog::Accepted)
+    {
+        return false;
+    }
+
+    QString errorMessage;
+    if (!mDatabaseManager->open(dialog.getSettings(), &errorMessage))
+    {
+        QMessageBox::critical(this, tr("Ошибка подключения к БД"), errorMessage);
+        return false;
+    }
+
+    TreeRepository repository(mDatabaseManager->getDatabase());
+    if (!repository.ensureSchema(&errorMessage))
+    {
+        QMessageBox::critical(this, tr("Ошибка создания таблицы"), errorMessage);
+        return false;
+    }
+
+    ui->statusbar->showMessage(tr("Соединение с базой данных установлено."), 3000);
+    return true;
+}
+
+bool MainWindow::ensureDatabaseConnection()
+{
+    return mDatabaseManager->isOpen() || configureDatabase();
 }
