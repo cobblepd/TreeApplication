@@ -21,8 +21,6 @@ private slots:
     void childCanBeRemoved();
 };
 
-// QTest assertion macros expand into branches that clang-tidy counts as function complexity.
-// NOLINTNEXTLINE(readability-function-size)
 void TreeItemTest::nodeHasExpectedInitialState()
 {
     // Arrange
@@ -38,7 +36,6 @@ void TreeItemTest::nodeHasExpectedInitialState()
     QCOMPARE(node->getChildCount(), std::size_t{0});
 }
 
-// NOLINTNEXTLINE(readability-function-size)
 void TreeItemTest::leafHasExpectedInitialState()
 {
     // Arrange
@@ -145,7 +142,6 @@ void TreeItemTest::childLookupChecksIndex()
     QVERIFY(parent->getChild(2) == nullptr);
 }
 
-// NOLINTNEXTLINE(readability-function-size)
 void TreeItemTest::childCanBeRemoved()
 {
     // Arrange

@@ -1,15 +1,13 @@
-#include "tree_model.h"
+#include "model/tree_filter_proxy_model.h"
+#include "model/tree_model.h"
 
-#include <QFile>
-#include <QTemporaryDir>
 #include <QTest>
 
 #include <cstddef>
 #include <memory>
+#include <utility>
 
-namespace
-{
-std::unique_ptr<TreeItem> createTestTree()
+static std::unique_ptr<TreeItem> createTestTree()
 {
     auto root = TreeItem::createNode(QStringLiteral("Root"));
     auto category = TreeItem::createNode(QStringLiteral("Category"));
@@ -18,7 +16,34 @@ std::unique_ptr<TreeItem> createTestTree()
     root->addChild(std::move(category));
     return root;
 }
-} // namespace
+
+static std::unique_ptr<TreeItem> createFilterTestTree()
+{
+    auto root = TreeItem::createNode(QStringLiteral("Root"));
+
+    auto firstGroup = TreeItem::createNode(QStringLiteral("First group"));
+    firstGroup->addChild(TreeItem::createLeaf(QStringLiteral("Apple"), 12.5));
+    firstGroup->addChild(TreeItem::createLeaf(QStringLiteral("Banana"), 25.7));
+    root->addChild(std::move(firstGroup));
+
+    auto secondGroup = TreeItem::createNode(QStringLiteral("Second group"));
+    secondGroup->addChild(TreeItem::createLeaf(QStringLiteral("Pineapple"), 70.1));
+    root->addChild(std::move(secondGroup));
+    root->addChild(TreeItem::createNode(QStringLiteral("Empty group")));
+    return root;
+}
+
+static void verifyVisibleGroup(const TreeFilterProxyModel &filterModel,
+                               int row,
+                               const QString &groupName,
+                               const QString &leafName)
+{
+    const QModelIndex groupIndex = filterModel.index(row, 0);
+    QVERIFY(groupIndex.isValid());
+    QCOMPARE(filterModel.data(groupIndex).toString(), groupName);
+    QCOMPARE(filterModel.rowCount(groupIndex), 1);
+    QCOMPARE(filterModel.data(filterModel.index(0, 0, groupIndex)).toString(), leafName);
+}
 
 class TreeModelTest : public QObject
 {
@@ -27,8 +52,10 @@ class TreeModelTest : public QObject
 private slots:
     void statisticsAreCalculatedForVisibleItems();
     void statisticsWithoutLeavesHaveNoExtremes();
-    void treeCanBeSavedAndLoaded();
-    void invalidFileDoesNotReplaceTree();
+    void nameFilterIsCaseInsensitive();
+    void valueFilterAcceptsDecimalComma();
+    void filtersAreCombined();
+    void clearingFiltersRestoresTree();
 };
 
 void TreeModelTest::statisticsAreCalculatedForVisibleItems()
@@ -63,59 +90,56 @@ void TreeModelTest::statisticsWithoutLeavesHaveNoExtremes()
     QVERIFY(!statistics.maximumValue.has_value());
 }
 
-// QTest assertion macros expand into branches that clang-tidy counts as function complexity.
-// NOLINTNEXTLINE(readability-function-size)
-void TreeModelTest::treeCanBeSavedAndLoaded()
+void TreeModelTest::nameFilterIsCaseInsensitive()
 {
-    // Arrange
-    const QTemporaryDir temporaryDirectory;
-    QVERIFY(temporaryDirectory.isValid());
-    const QString fileName = temporaryDirectory.filePath(QStringLiteral("tree.json"));
-    const TreeModel sourceModel(createTestTree());
-    TreeModel loadedModel(TreeItem::createNode(QStringLiteral("Empty root")));
-    QString errorMessage;
+    TreeModel treeModel(createFilterTestTree());
+    TreeFilterProxyModel filterModel;
+    filterModel.setSourceModel(&treeModel);
 
-    // Act
-    QVERIFY2(sourceModel.saveToFile(fileName, &errorMessage), qPrintable(errorMessage));
-    QVERIFY2(loadedModel.loadFromFile(fileName, &errorMessage), qPrintable(errorMessage));
+    filterModel.setNameFilter(QStringLiteral("APP"));
 
-    // Assert both structure and values after the round trip.
-    const QModelIndex categoryIndex = loadedModel.index(0, 0);
-    const QModelIndex minimumNameIndex = loadedModel.index(0, 0, categoryIndex);
-    const QModelIndex maximumValueIndex = loadedModel.index(1, 1, categoryIndex);
-    QCOMPARE(loadedModel.data(categoryIndex).toString(), QStringLiteral("Category"));
-    QCOMPARE(loadedModel.data(minimumNameIndex).toString(), QStringLiteral("Minimum"));
-    QCOMPARE(loadedModel.data(maximumValueIndex).toDouble(), 42.5);
-
-    const TreeStatistics statistics = loadedModel.getStatistics();
-    QCOMPARE(statistics.nodeCount, std::size_t{1});
-    QCOMPARE(statistics.leafCount, std::size_t{2});
+    QCOMPARE(filterModel.rowCount(), 2);
+    verifyVisibleGroup(filterModel, 0, QStringLiteral("First group"), QStringLiteral("Apple"));
+    verifyVisibleGroup(filterModel, 1, QStringLiteral("Second group"), QStringLiteral("Pineapple"));
 }
 
-// NOLINTNEXTLINE(readability-function-size)
-void TreeModelTest::invalidFileDoesNotReplaceTree()
+void TreeModelTest::valueFilterAcceptsDecimalComma()
 {
-    // Arrange
-    const QTemporaryDir temporaryDirectory;
-    QVERIFY(temporaryDirectory.isValid());
-    const QString fileName = temporaryDirectory.filePath(QStringLiteral("invalid.json"));
-    QFile file(fileName);
-    QVERIFY(file.open(QIODevice::WriteOnly));
-    const QByteArray invalidJson = QByteArrayLiteral("{ this is not valid JSON }");
-    QCOMPARE(file.write(invalidJson), invalidJson.size());
-    file.close();
+    TreeModel treeModel(createFilterTestTree());
+    TreeFilterProxyModel filterModel;
+    filterModel.setSourceModel(&treeModel);
 
-    TreeModel model(createTestTree());
-    QString errorMessage;
+    filterModel.setValueFilter(QStringLiteral("25,7"));
 
-    // Act
-    QVERIFY(!model.loadFromFile(fileName, &errorMessage));
+    QCOMPARE(filterModel.rowCount(), 1);
+    verifyVisibleGroup(filterModel, 0, QStringLiteral("First group"), QStringLiteral("Banana"));
+}
 
-    // Assert
-    QVERIFY(!errorMessage.isEmpty());
-    const TreeStatistics statistics = model.getStatistics();
-    QCOMPARE(statistics.nodeCount, std::size_t{1});
-    QCOMPARE(statistics.leafCount, std::size_t{2});
+void TreeModelTest::filtersAreCombined()
+{
+    TreeModel treeModel(createFilterTestTree());
+    TreeFilterProxyModel filterModel;
+    filterModel.setSourceModel(&treeModel);
+    filterModel.setNameFilter(QStringLiteral("banana"));
+
+    filterModel.setValueFilter(QStringLiteral("70"));
+    QCOMPARE(filterModel.rowCount(), 0);
+
+    filterModel.setValueFilter(QStringLiteral("25"));
+    QCOMPARE(filterModel.rowCount(), 1);
+}
+
+void TreeModelTest::clearingFiltersRestoresTree()
+{
+    TreeModel treeModel(createFilterTestTree());
+    TreeFilterProxyModel filterModel;
+    filterModel.setSourceModel(&treeModel);
+
+    filterModel.setNameFilter(QStringLiteral("missing"));
+    QCOMPARE(filterModel.rowCount(), 0);
+
+    filterModel.setNameFilter({});
+    QCOMPARE(filterModel.rowCount(), 3);
 }
 
 QTEST_APPLESS_MAIN(TreeModelTest)

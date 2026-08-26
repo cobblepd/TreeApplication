@@ -17,10 +17,14 @@ find_package(Qt6 6.5 REQUIRED COMPONENTS
 qt_standard_project_setup()
 
 add_library(TreeModel STATIC
+    src/model/tree_filter_proxy_model.cpp
+    src/model/tree_filter_proxy_model.h
     src/model/tree_item.cpp
     src/model/tree_item.h
-    src/tree_model.cpp
-    src/tree_model.h
+    src/model/tree_model.cpp
+    src/model/tree_model.h
+    src/serialization/tree_serializer.cpp
+    src/serialization/tree_serializer.h
 )
 
 target_include_directories(TreeModel
@@ -33,9 +37,38 @@ target_link_libraries(TreeModel
         Qt6::Core
 )
 
+add_library(TreeDatabase STATIC
+    src/database/database_manager.cpp
+    src/database/database_manager.h
+    src/database/tree_repository.cpp
+    src/database/tree_repository.h
+)
+
+qt_add_resources(TreeDatabase "database_schemas"
+    PREFIX "/database"
+    BASE "${CMAKE_CURRENT_SOURCE_DIR}/database"
+    FILES
+        database/mysql_schema.sql
+        database/postgresql_schema.sql
+        database/sqlite_schema.sql
+)
+
+target_include_directories(TreeDatabase
+    PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+)
+
+target_link_libraries(TreeDatabase
+    PUBLIC
+        TreeModel
+        Qt6::Sql
+)
+
 qt_add_executable(${PROJECT_NAME}
     WIN32
     MACOSX_BUNDLE
+    src/database/database_settings_dialog.cpp
+    src/database/database_settings_dialog.h
     src/main.cpp
     src/mainwindow.cpp
     src/mainwindow.h
@@ -49,6 +82,7 @@ target_include_directories(${PROJECT_NAME}
 
 target_link_libraries(${PROJECT_NAME}
     PRIVATE
+        TreeDatabase
         TreeModel
         Qt6::Widgets
         Qt6::Sql
@@ -71,6 +105,7 @@ function(enable_project_warnings target)
 endfunction()
 
 enable_project_warnings(${PROJECT_NAME})
+enable_project_warnings(TreeDatabase)
 enable_project_warnings(TreeModel)
 
 include(CTest)

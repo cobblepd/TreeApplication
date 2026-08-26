@@ -16,6 +16,8 @@ struct TreeStatistics
 class TreeModel : public QAbstractItemModel
 {
 public:
+    static constexpr int numericValueRole = Qt::UserRole + 1;
+
     explicit TreeModel(std::unique_ptr<TreeItem> root, QObject *parent = nullptr);
 
     QModelIndex
@@ -33,10 +35,11 @@ public:
     bool removeItem(const QModelIndex &itemIndex);
 
     TreeStatistics getStatistics() const;
-    bool saveToFile(const QString &fileName, QString *errorMessage = nullptr) const;
-    bool loadFromFile(const QString &fileName, QString *errorMessage = nullptr);
+    const TreeItem *getRootItem() const;
+    bool replaceRoot(std::unique_ptr<TreeItem> root);
 
 private:
+    static void collectStatistics(const TreeItem &item, TreeStatistics &statistics);
     TreeItem *getItem(const QModelIndex &index) const;
 
     std::unique_ptr<TreeItem> mRoot;
