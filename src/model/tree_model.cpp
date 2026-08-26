@@ -118,7 +118,7 @@ int TreeModel::columnCount(const QModelIndex &parent) const
 
 QVariant TreeModel::data(const QModelIndex &index, int role) const
 {
-    if (!index.isValid() || role != Qt::DisplayRole)
+    if (!index.isValid())
     {
         return {};
     }
@@ -126,6 +126,17 @@ QVariant TreeModel::data(const QModelIndex &index, int role) const
     const TreeItem *item = getItem(index);
 
     if (!item)
+    {
+        return {};
+    }
+
+    if (role == numericValueRole)
+    {
+        const std::optional<double> value = item->getValue();
+        return value.has_value() ? QVariant(*value) : QVariant{};
+    }
+
+    if (role != Qt::DisplayRole)
     {
         return {};
     }

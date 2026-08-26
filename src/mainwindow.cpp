@@ -2,6 +2,7 @@
 #include "database/database_manager.h"
 #include "database/database_settings_dialog.h"
 #include "database/tree_repository.h"
+#include "model/tree_filter_proxy_model.h"
 #include "model/tree_model.h"
 #include "serialization/tree_serializer.h"
 #include "ui_mainwindow.h"
@@ -44,8 +45,10 @@ MainWindow::MainWindow(QWidget *parent)
     root->addChild(std::move(kazan));
 
     mTreeModel = new TreeModel(std::move(root), this);
+    mFilterModel = new TreeFilterProxyModel(this);
+    mFilterModel->setSourceModel(mTreeModel);
 
-    ui->treeView->setModel(mTreeModel);
+    ui->treeView->setModel(mFilterModel);
     ui->treeView->expandAll();
     ui->treeView->resizeColumnToContents(0);
 
@@ -55,6 +58,15 @@ MainWindow::MainWindow(QWidget *parent)
     connect(ui->removeItemButton, &QPushButton::clicked, this, &MainWindow::slotRemoveItem);
     connect(ui->addLeafButton, &QPushButton::clicked, this, &MainWindow::slotAddLeaf);
     connect(ui->editLeafButton, &QPushButton::clicked, this, &MainWindow::slotEditLeaf);
+
+    connect(ui->nameFilterLineEdit, &QLineEdit::textChanged, this, [this](const QString &text) {
+        mFilterModel->setNameFilter(text);
+        ui->treeView->expandAll();
+    });
+    connect(ui->valueFilterLineEdit, &QLineEdit::textChanged, this, [this](const QString &text) {
+        mFilterModel->setValueFilter(text);
+        ui->treeView->expandAll();
+    });
 
     connect(ui->addNodeButton, &QPushButton::clicked, this, &MainWindow::slotAddNode);
 
@@ -86,7 +98,7 @@ MainWindow::~MainWindow()
 
 void MainWindow::slotAddLeaf()
 {
-    const QModelIndex selectedIndex = ui->treeView->currentIndex();
+    const QModelIndex selectedIndex = currentSourceIndex();
 
     if (!selectedIndex.isValid())
     {
@@ -128,7 +140,7 @@ void MainWindow::slotAddLeaf()
 
 void MainWindow::slotRemoveItem()
 {
-    const QModelIndex selectedIndex = ui->treeView->currentIndex();
+    const QModelIndex selectedIndex = currentSourceIndex();
 
     if (!selectedIndex.isValid())
     {
@@ -140,7 +152,7 @@ void MainWindow::slotRemoveItem()
 
 void MainWindow::slotEditLeaf()
 {
-    const QModelIndex selectedIndex = ui->treeView->currentIndex();
+    const QModelIndex selectedIndex = currentSourceIndex();
 
     if (!selectedIndex.isValid())
     {
@@ -190,7 +202,7 @@ void MainWindow::slotEditLeaf()
 
 void MainWindow::slotAddNode()
 {
-    const QModelIndex selectedIndex = ui->treeView->currentIndex();
+    const QModelIndex selectedIndex = currentSourceIndex();
 
     bool nameAccepted = false;
 
@@ -275,6 +287,11 @@ void MainWindow::updateStatusBar()
                                   .arg(static_cast<qulonglong>(statistics.leafCount))
                                   .arg(displayValue(statistics.maximumValue))
                                   .arg(displayValue(statistics.minimumValue)));
+}
+
+QModelIndex MainWindow::currentSourceIndex() const
+{
+    return mFilterModel->mapToSource(ui->treeView->currentIndex());
 }
 
 void MainWindow::slotConfigureDatabase()

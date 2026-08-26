@@ -17,6 +17,8 @@ find_package(Qt6 6.5 REQUIRED COMPONENTS
 qt_standard_project_setup()
 
 add_library(TreeModel STATIC
+    src/model/tree_filter_proxy_model.cpp
+    src/model/tree_filter_proxy_model.h
     src/model/tree_item.cpp
     src/model/tree_item.h
     src/model/tree_model.cpp

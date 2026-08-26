@@ -16,6 +16,8 @@ struct TreeStatistics
 class TreeModel : public QAbstractItemModel
 {
 public:
+    static constexpr int numericValueRole = Qt::UserRole + 1;
+
     explicit TreeModel(std::unique_ptr<TreeItem> root, QObject *parent = nullptr);
 
     QModelIndex
